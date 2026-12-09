@@ -18,36 +18,42 @@
 package io.approov.shapes.kotlin_retrofit
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.os.Bundle
-import android.view.View
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.TextView
 import io.approov.shapes.kotlin_retrofit.ShapesClientInstance.retrofitInstance
 
 class MainActivity : Activity(), ShapesRequest.Receiver {
-    private lateinit var statusView: View
-    private lateinit var statusImageView: ImageView
-    private lateinit var statusTextView: TextView
-    private lateinit var helloCheckButton: Button
-    private lateinit var shapesCheckButton: Button
+    private lateinit var screen: ShapesScreen
 
     // the one request in flight, kept outside the activity; while it runs, taps on both buttons are ignored
     private val requests = ShapesRequest.shared
 
+    // the last result, and message_signature.install from the last shape response, for the protection meter
+    private var lastOutcome: Outcome? = null
+    private var installSignature: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // phones are portrait only; tablets turn freely
+        if (resources.configuration.smallestScreenWidthDp < 600) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         setContentView(R.layout.activity_main)
+        screen = ShapesScreen(this, onHello = { sayHello() }, onShape = { getShape() })
 
-        // find controls
-        statusView = findViewById(R.id.viewStatus)
-        statusImageView = findViewById(R.id.imgStatus)
-        statusTextView = findViewById(R.id.txtStatus)
-        helloCheckButton = findViewById(R.id.btnConnectionCheck)
-        shapesCheckButton = findViewById(R.id.btnShapesCheck)
-        helloCheckButton.setOnClickListener { sayHello() }
-        shapesCheckButton.setOnClickListener { getShape() }
+        // after a rotation or a switch to dark mode, show the last result again
+        @Suppress("DEPRECATION")
+        lastOutcome = savedInstanceState?.getSerializable(STATE_OUTCOME) as? Outcome
+        installSignature = savedInstanceState?.getString(STATE_INSTALL_SIGNATURE)
+        lastOutcome?.let { screen.showOutcome(it, animate = false) }
         requests.attach(this)
+        showProtection()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putSerializable(STATE_OUTCOME, lastOutcome)
+        outState.putString(STATE_INSTALL_SIGNATURE, installSignature)
     }
 
     // handle the hello connection check
@@ -62,7 +68,7 @@ class MainActivity : Activity(), ShapesRequest.Receiver {
         requests.start(shapesService().getShape(headers()), hello = false)
     }
 
-    // The Retrofit service, with a 15 second timeout on every request
+    // The Retrofit service from ShapesClientInstance, with a 15 second timeout on every request
     private fun shapesService(): ShapesService = withTimeout(retrofitInstance!!).create(ShapesService::class.java)
 
     // The API key and the quickstart header, sent with both requests
@@ -72,20 +78,15 @@ class MainActivity : Activity(), ShapesRequest.Receiver {
     )
 
     override fun showLoading(hello: Boolean, path: String) {
-        statusView.visibility = View.INVISIBLE
+        screen.showLoading(hello, path)
     }
 
     override fun showResult(path: String, outcome: Outcome) {
-        statusImageView.setImageResource(when (outcome.graphic) {
-            Graphic.HELLO -> R.drawable.hello
-            Graphic.CIRCLE -> R.drawable.circle
-            Graphic.SQUARE -> R.drawable.square
-            Graphic.TRIANGLE -> R.drawable.triangle
-            Graphic.RECTANGLE -> R.drawable.rectangle
-            else -> R.drawable.confused
-        })
-        statusTextView.text = listOfNotNull(outcome.pill, outcome.title, outcome.body, outcome.hint).joinToString("\n")
-        statusView.visibility = View.VISIBLE
+        lastOutcome = outcome
+        // a shape response says whether the API checked a message signature; a rejection leaves the meter as it was
+        if (outcome.isShape) installSignature = outcome.installSignature
+        screen.showOutcome(outcome)
+        showProtection()
     }
 
     override fun onDestroy() {
@@ -93,7 +94,18 @@ class MainActivity : Activity(), ShapesRequest.Receiver {
         super.onDestroy()
     }
 
+    // The protection meter follows the @GET path of getShape in ShapesService.kt. Retrofit builds the request
+    // without sending it, so this reads the path the next shape request will use.
+    private fun showProtection() {
+        val request = retrofitInstance!!.create(ShapesService::class.java).getShape(emptyMap()).request()
+        val path = Outcome.pathOf(request.url.toString())
+        screen.showProtection(path, Protection.of(path, installSignature))
+    }
+
     companion object {
+        private const val STATE_OUTCOME = "outcome"
+        private const val STATE_INSTALL_SIGNATURE = "installSignature"
+
         // Tells the Shapes API which quickstart sent the request
         private const val QUICKSTART_HEADER = "X-Approov-Quickstart"
         private const val QUICKSTART_ID = "quickstart-android-kotlin-retrofit"
