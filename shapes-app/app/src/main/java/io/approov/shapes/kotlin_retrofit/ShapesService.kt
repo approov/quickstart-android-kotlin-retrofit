@@ -17,6 +17,7 @@
 
 package io.approov.shapes.kotlin_retrofit
 
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.GET
 import retrofit2.http.HeaderMap
@@ -30,6 +31,6 @@ interface ShapesService {
     //@GET("/v5/shapes")
     fun getShape(@HeaderMap headers: Map<String, String>): Call<ShapeModel>
 
-    @get:GET("/v1/hello")
-    val hello: Call<HelloModel>
+    @GET("/hello")
+    fun hello(@HeaderMap headers: Map<String, String>): Call<ResponseBody>
 }

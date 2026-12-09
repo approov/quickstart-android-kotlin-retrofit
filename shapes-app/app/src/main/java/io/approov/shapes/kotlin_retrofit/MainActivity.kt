@@ -25,6 +25,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import io.approov.shapes.kotlin_retrofit.ShapesClientInstance.retrofitInstance
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -54,15 +55,18 @@ class MainActivity : Activity() {
             activity.runOnUiThread(Runnable { statusView.setVisibility(View.INVISIBLE) })
             // Make a Retrofit request to get hello text
             val service = retrofitInstance!!.create(ShapesService::class.java)
-            val call = service.hello
-            call.enqueue(object : Callback<HelloModel?> {
-                override fun onResponse(call: Call<HelloModel?>, response: Response<HelloModel?>) {
+            val headers: MutableMap<String, String> = HashMap()
+            headers["Api-Key"] = resources.getString(R.string.shapes_api_key)
+            headers[QUICKSTART_HEADER] = QUICKSTART_ID
+            val call = service.hello(headers)
+            call.enqueue(object : Callback<ResponseBody> {
+                override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
                     val imgId: Int
                     var message = "Http status code " + response.code()
                     if (response.isSuccessful) {
                         Log.d(TAG, "Hello call successful")
                         imgId = R.drawable.hello
-                        message = response.body()!!.text
+                        message = response.body()?.string() ?: message
                     } else {
                         Log.d(TAG, "Hello call unsuccessful")
                         imgId = R.drawable.confused
@@ -75,7 +79,7 @@ class MainActivity : Activity() {
                     })
                 }
 
-                override fun onFailure(call: Call<HelloModel?>, t: Throwable) {
+                override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
                     Log.d(TAG, "Hello call failed: " + t.message)
                     val imgId = R.drawable.confused
                     val msg = "Request failed: " + t.message
@@ -97,6 +101,7 @@ class MainActivity : Activity() {
             val headers: MutableMap<String, String> = HashMap()
             val apiKey = resources.getString(R.string.shapes_api_key)
             headers["Api-Key"] = apiKey
+            headers[QUICKSTART_HEADER] = QUICKSTART_ID
             val call = service.getShape(headers)
             call.enqueue(object : Callback<ShapeModel> {
                 override fun onResponse(call: Call<ShapeModel?>, response: Response<ShapeModel?>) {
@@ -141,5 +146,9 @@ class MainActivity : Activity() {
 
     companion object {
         private val TAG = MainActivity::class.java.simpleName
+
+        // Tells the Shapes API which quickstart sent the request
+        private const val QUICKSTART_HEADER = "X-Approov-Quickstart"
+        private const val QUICKSTART_ID = "quickstart-android-kotlin-retrofit"
     }
 }
