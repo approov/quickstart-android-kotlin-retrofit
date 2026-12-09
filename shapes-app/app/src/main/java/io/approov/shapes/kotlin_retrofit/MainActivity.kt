@@ -19,134 +19,81 @@ package io.approov.shapes.kotlin_retrofit
 
 import android.app.Activity
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import io.approov.shapes.kotlin_retrofit.ShapesClientInstance.retrofitInstance
-import okhttp3.ResponseBody
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 
-class MainActivity : Activity() {
-    private lateinit var activity: Activity
+class MainActivity : Activity(), ShapesRequest.Receiver {
     private lateinit var statusView: View
     private lateinit var statusImageView: ImageView
     private lateinit var statusTextView: TextView
     private lateinit var helloCheckButton: Button
     private lateinit var shapesCheckButton: Button
+
+    // the one request in flight, kept outside the activity; while it runs, taps on both buttons are ignored
+    private val requests = ShapesRequest.shared
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        activity = this
 
         // find controls
         statusView = findViewById(R.id.viewStatus)
-        statusImageView = findViewById<View>(R.id.imgStatus) as ImageView
+        statusImageView = findViewById(R.id.imgStatus)
         statusTextView = findViewById(R.id.txtStatus)
         helloCheckButton = findViewById(R.id.btnConnectionCheck)
         shapesCheckButton = findViewById(R.id.btnShapesCheck)
+        helloCheckButton.setOnClickListener { sayHello() }
+        shapesCheckButton.setOnClickListener { getShape() }
+        requests.attach(this)
+    }
 
-        // handle hello connection check
-        helloCheckButton.setOnClickListener(View.OnClickListener {
-            // hide status
-            activity.runOnUiThread(Runnable { statusView.setVisibility(View.INVISIBLE) })
-            // Make a Retrofit request to get hello text
-            val service = retrofitInstance!!.create(ShapesService::class.java)
-            val headers: MutableMap<String, String> = HashMap()
-            headers["Api-Key"] = resources.getString(R.string.shapes_api_key)
-            headers[QUICKSTART_HEADER] = QUICKSTART_ID
-            val call = service.hello(headers)
-            call.enqueue(object : Callback<ResponseBody> {
-                override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
-                    val imgId: Int
-                    var message = "Http status code " + response.code()
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Hello call successful")
-                        imgId = R.drawable.hello
-                        message = response.body()?.string() ?: message
-                    } else {
-                        Log.d(TAG, "Hello call unsuccessful")
-                        imgId = R.drawable.confused
-                    }
-                    val msg = message
-                    activity.runOnUiThread(Runnable {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.setText(msg)
-                        statusView.setVisibility(View.VISIBLE)
-                    })
-                }
+    // handle the hello connection check
+    private fun sayHello() {
+        if (requests.busy) return
+        requests.start(shapesService().hello(headers()), hello = true)
+    }
 
-                override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
-                    Log.d(TAG, "Hello call failed: " + t.message)
-                    val imgId = R.drawable.confused
-                    val msg = "Request failed: " + t.message
-                    activity.runOnUiThread(Runnable {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.setText(msg)
-                        statusView.setVisibility(View.VISIBLE)
-                    })
-                }
-            })
+    // handle getting shapes
+    private fun getShape() {
+        if (requests.busy) return
+        requests.start(shapesService().getShape(headers()), hello = false)
+    }
+
+    // The Retrofit service, with a 15 second timeout on every request
+    private fun shapesService(): ShapesService = withTimeout(retrofitInstance!!).create(ShapesService::class.java)
+
+    // The API key and the quickstart header, sent with both requests
+    private fun headers(): Map<String, String> = mapOf(
+        "Api-Key" to resources.getString(R.string.shapes_api_key),
+        QUICKSTART_HEADER to QUICKSTART_ID,
+    )
+
+    override fun showLoading(hello: Boolean, path: String) {
+        statusView.visibility = View.INVISIBLE
+    }
+
+    override fun showResult(path: String, outcome: Outcome) {
+        statusImageView.setImageResource(when (outcome.graphic) {
+            Graphic.HELLO -> R.drawable.hello
+            Graphic.CIRCLE -> R.drawable.circle
+            Graphic.SQUARE -> R.drawable.square
+            Graphic.TRIANGLE -> R.drawable.triangle
+            Graphic.RECTANGLE -> R.drawable.rectangle
+            else -> R.drawable.confused
         })
+        statusTextView.text = listOfNotNull(outcome.pill, outcome.title, outcome.body, outcome.hint).joinToString("\n")
+        statusView.visibility = View.VISIBLE
+    }
 
-        // handle getting shapes
-        shapesCheckButton.setOnClickListener(View.OnClickListener {
-            // hide status
-            activity.runOnUiThread(Runnable { statusView.setVisibility(View.INVISIBLE) })
-            // Make a Retrofit request to get a shape
-            val service = retrofitInstance!!.create(ShapesService::class.java)
-            val headers: MutableMap<String, String> = HashMap()
-            val apiKey = resources.getString(R.string.shapes_api_key)
-            headers["Api-Key"] = apiKey
-            headers[QUICKSTART_HEADER] = QUICKSTART_ID
-            val call = service.getShape(headers)
-            call.enqueue(object : Callback<ShapeModel> {
-                override fun onResponse(call: Call<ShapeModel?>, response: Response<ShapeModel?>) {
-                    var imgId = R.drawable.confused
-                    val msg = "Http status code " + response.code()
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Shapes call successful")
-                        val shape = response.body()
-                        if (shape!!.shape.equals("square", ignoreCase = true)) {
-                            imgId = R.drawable.square
-                        } else if (shape.shape.equals("circle", ignoreCase = true)) {
-                            imgId = R.drawable.circle
-                        } else if (shape.shape.equals("rectangle", ignoreCase = true)) {
-                            imgId = R.drawable.rectangle
-                        } else if (shape.shape.equals("triangle", ignoreCase = true)) {
-                            imgId = R.drawable.triangle
-                        }
-                    } else {
-                        Log.d(TAG, "Shapes call unsuccessful")
-                    }
-                    val finalImgId = imgId
-                    activity.runOnUiThread(Runnable {
-                        statusImageView.setImageResource(finalImgId)
-                        statusTextView.setText(msg)
-                        statusView.setVisibility(View.VISIBLE)
-                    })
-                }
-
-                override fun onFailure(call: Call<ShapeModel?>, t: Throwable) {
-                    Log.d(TAG, "Shapes call failed: " + t.message)
-                    val imgId = R.drawable.confused
-                    val msg = "Request failed: " + t.message
-                    activity.runOnUiThread(Runnable {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.setText(msg)
-                        statusView.setVisibility(View.VISIBLE)
-                    })
-                }
-            })
-        })
+    override fun onDestroy() {
+        requests.detach(this)
+        super.onDestroy()
     }
 
     companion object {
-        private val TAG = MainActivity::class.java.simpleName
-
         // Tells the Shapes API which quickstart sent the request
         private const val QUICKSTART_HEADER = "X-Approov-Quickstart"
         private const val QUICKSTART_ID = "quickstart-android-kotlin-retrofit"
