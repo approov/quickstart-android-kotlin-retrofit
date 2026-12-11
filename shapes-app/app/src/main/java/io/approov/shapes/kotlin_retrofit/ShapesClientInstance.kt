@@ -20,13 +20,13 @@ package io.approov.shapes.kotlin_retrofit
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
-// *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+// *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
 //import io.approov.service.retrofit.ApproovService
 
 object ShapesClientInstance {
     private const val BASE_URL = "https://shapes.approov.io/"
 
-    // *** COMMENT THE LINES BELOW WHEN USING APPROOV ***
+    // *** STEP 6: COMMENT OUT THE LINES BELOW ***
     private var retrofit: Retrofit? = null
     @JvmStatic
     val retrofitInstance: Retrofit?
@@ -40,7 +40,7 @@ object ShapesClientInstance {
             return retrofit
         }
 
-    // *** UNCOMMENT THE LINES BELOW FOR APPROOV ***
+    // *** STEP 6: UNCOMMENT THE LINES BELOW TO SEND REQUESTS THROUGH APPROOV ***
     /*private var retrofitBuilder: Retrofit.Builder? = null
     @JvmStatic
     val retrofitInstance: Retrofit?
@@ -51,7 +51,7 @@ object ShapesClientInstance {
                         .addConverterFactory(GsonConverterFactory.create())
             }
 
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
+            // *** STEP 9: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
             //ApproovService.addSubstitutionHeader("Api-Key", null)
 
             return ApproovService.getRetrofit(retrofitBuilder!!);
