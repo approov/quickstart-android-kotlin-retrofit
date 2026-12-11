@@ -17,10 +17,12 @@
 
 package io.approov.shapes.kotlin_retrofit
 
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.GET
 import retrofit2.http.HeaderMap
 
+// Both calls return the raw body, so the app can read the JSON of a rejection as well as of a shape
 interface ShapesService {
     // *** COMMENT THE LINES BELOW WHEN USING APPROOV WITH API PROTECTION ***
     @GET("/v1/shapes")
@@ -28,8 +30,8 @@ interface ShapesService {
     //@GET("/v3/shapes")
     // *** UNCOMMENT THE LINES BELOW WHEN USING APPROOV WITH INSTALLATION MESSAGE SIGNING ***
     //@GET("/v5/shapes")
-    fun getShape(@HeaderMap headers: Map<String, String>): Call<ShapeModel>
+    fun getShape(@HeaderMap headers: Map<String, String>): Call<ResponseBody>
 
-    @get:GET("/v1/hello")
-    val hello: Call<HelloModel>
+    @GET("/hello")
+    fun hello(@HeaderMap headers: Map<String, String>): Call<ResponseBody>
 }
