@@ -69,7 +69,7 @@ class MainActivity : Activity(), ShapesRequest.Receiver {
     }
 
     // The Retrofit service from ShapesClientInstance, with a 15 second timeout on every request
-    private fun shapesService(): ShapesService = withTimeout(retrofitInstance!!).create(ShapesService::class.java)
+    private fun shapesService(): ShapesService = withTimeout(retrofitInstance).create(ShapesService::class.java)
 
     // The API key and the quickstart header, sent with both requests
     private fun headers(): Map<String, String> = mapOf(
@@ -97,7 +97,7 @@ class MainActivity : Activity(), ShapesRequest.Receiver {
     // The protection meter follows the @GET path of getShape in ShapesService.kt. Retrofit builds the request
     // without sending it, so this reads the path the next shape request will use.
     private fun showProtection() {
-        val request = retrofitInstance!!.create(ShapesService::class.java).getShape(emptyMap()).request()
+        val request = retrofitInstance.create(ShapesService::class.java).getShape(emptyMap()).request()
         val path = Outcome.pathOf(request.url.toString())
         screen.showProtection(path, Protection.of(path, installSignature))
     }

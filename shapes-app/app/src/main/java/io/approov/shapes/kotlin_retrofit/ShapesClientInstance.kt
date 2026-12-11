@@ -26,30 +26,23 @@ import retrofit2.converter.gson.GsonConverterFactory
 object ShapesClientInstance {
     private const val BASE_URL = "https://shapes.approov.io/"
 
-    // *** STEP 6: COMMENT OUT THE LINES BELOW ***
-    private var retrofit: Retrofit? = null
+    // One builder for the Shapes API
+    private val retrofitBuilder: Retrofit.Builder = Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+
+    // The Retrofit instance without Approov, built once
+    private val plainRetrofit: Retrofit by lazy { retrofitBuilder.build() }
+
     @JvmStatic
-    val retrofitInstance: Retrofit?
+    val retrofitInstance: Retrofit
         get() {
-            if (retrofit == null) {
-                retrofit = Retrofit.Builder()
-                        .baseUrl(BASE_URL)
-                        .addConverterFactory(GsonConverterFactory.create())
-                        .build()
-            }
+            // *** STEP 6: COMMENT OUT THE LINE BELOW ***
+            val retrofit = plainRetrofit
+
+            // *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
+            //val retrofit = ApproovService.getRetrofit(retrofitBuilder)
+
             return retrofit
         }
-
-    // *** STEP 6: UNCOMMENT THE LINES BELOW TO SEND REQUESTS THROUGH APPROOV ***
-    /*private var retrofitBuilder: Retrofit.Builder? = null
-    @JvmStatic
-    val retrofitInstance: Retrofit?
-        get() {
-            if (retrofitBuilder == null) {
-                retrofitBuilder = Retrofit.Builder()
-                        .baseUrl(BASE_URL)
-                        .addConverterFactory(GsonConverterFactory.create())
-            }
-            return ApproovService.getRetrofit(retrofitBuilder!!);
-        }*/
 }
