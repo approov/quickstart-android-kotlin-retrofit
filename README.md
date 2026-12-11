@@ -1,6 +1,6 @@
 # Approov Tutorial: Android Kotlin Retrofit
 
-**This tutorial is for Android apps written in Kotlin that use [Retrofit](https://square.github.io/retrofit/) for their API calls.** It adds Approov to a sample app with the [Approov Retrofit package](https://github.com/approov/approov-service-retrofit). Using another language or networking library? See the [other quickstarts](https://approov.io/resource/quickstarts/).
+**This tutorial is for Android apps written in Kotlin that use [Retrofit](https://lysine.dev/retrofit/) for their API calls.** It adds Approov to a sample app with the [Approov Retrofit package](https://github.com/approov/approov-service-retrofit). Using another language or networking library? See the [other quickstarts](https://approov.io/resource/quickstarts/).
 
 The sample app, Shapes, asks an API for a random shape. Right now, anyone who copies the app's API key gets a shape too. **After this tutorial, only your app does.**
 
