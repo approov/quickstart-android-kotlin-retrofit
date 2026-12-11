@@ -20,40 +20,29 @@ package io.approov.shapes.kotlin_retrofit
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
-// *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+// *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
 //import io.approov.service.retrofit.ApproovService
 
 object ShapesClientInstance {
     private const val BASE_URL = "https://shapes.approov.io/"
 
-    // *** COMMENT THE LINES BELOW WHEN USING APPROOV ***
-    private var retrofit: Retrofit? = null
+    // One builder for the Shapes API
+    private val retrofitBuilder: Retrofit.Builder = Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+
+    // The Retrofit instance without Approov, built once
+    private val plainRetrofit: Retrofit by lazy { retrofitBuilder.build() }
+
     @JvmStatic
-    val retrofitInstance: Retrofit?
+    val retrofitInstance: Retrofit
         get() {
-            if (retrofit == null) {
-                retrofit = Retrofit.Builder()
-                        .baseUrl(BASE_URL)
-                        .addConverterFactory(GsonConverterFactory.create())
-                        .build()
-            }
+            // *** STEP 6: COMMENT OUT THE LINE BELOW ***
+            val retrofit = plainRetrofit
+
+            // *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
+            //val retrofit = ApproovService.getRetrofit(retrofitBuilder)
+
             return retrofit
         }
-
-    // *** UNCOMMENT THE LINES BELOW FOR APPROOV ***
-    /*private var retrofitBuilder: Retrofit.Builder? = null
-    @JvmStatic
-    val retrofitInstance: Retrofit?
-        get() {
-            if (retrofitBuilder == null) {
-                retrofitBuilder = Retrofit.Builder()
-                        .baseUrl(BASE_URL)
-                        .addConverterFactory(GsonConverterFactory.create())
-            }
-
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
-            //ApproovService.addSubstitutionHeader("Api-Key", null)
-
-            return ApproovService.getRetrofit(retrofitBuilder!!);
-        }*/
 }
